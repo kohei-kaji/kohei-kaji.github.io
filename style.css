@@ -1,0 +1,133 @@
+/* Plain stylesheet shared by every page. No build step, no JavaScript. */
+
+:root {
+  --text: #333;
+  --muted: #666;
+  --link: #1a4f8b;
+  --rule: #bbb;
+  --bg: #fff;
+  --box: #f5f5f5;
+  --nav-bg: #1c3557;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #ddd;
+    --muted: #999;
+    --link: #8ab4f0;
+    --rule: #555;
+    --bg: #1b1b1b;
+    --box: #262626;
+    --nav-bg: #1f3350;
+  }
+}
+
+/* scroll-padding keeps #anchors from landing underneath the fixed bar */
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 72px; }
+
+body {
+  margin: 0;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia,
+               "Hiragino Mincho ProN", "Yu Mincho", serif;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+}
+
+/* Japanese reads better in a sans face at this size */
+html:lang(ja) body, [lang="ja"] {
+  font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic",
+               "Noto Sans JP", sans-serif;
+}
+html:lang(ja) body { font-size: 16px; line-height: 1.75; }
+
+/* Page column: 760px wide, centred */
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 28px 20px 64px;
+}
+
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+hr { border: 0; border-top: 1px solid var(--rule); margin: 14px 0 24px; }
+
+/* Top navigation: a coloured bar across the full window that stays at the
+   top while scrolling. The side padding lines its text up with <main>. */
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  padding: 10px max(20px, calc((100% - 760px) / 2));
+  background: var(--nav-bg);
+  color: rgba(255, 255, 255, 0.5);
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  font-size: 20px;
+  font-weight: bold;
+  line-height: 1.6;
+}
+nav a { margin: 0 3px; color: #fff; }
+nav b a { font-size: 24px; margin-left: 0; }
+nav a.here {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+nav b a.here { text-decoration: none; }
+
+h1 { font-size: 26px; margin: 0 0 16px; }
+h2 { font-size: 21px; margin: 36px 0 10px; }
+h3 { font-size: 17px; margin: 22px 0 6px; color: var(--muted); }
+h2 small { font-size: 14px; font-weight: normal; color: var(--muted); }
+
+ul, ol { padding-left: 1.4em; }
+li { margin: 4px 0; }
+
+code { font-family: Menlo, Consolas, monospace; font-size: 0.88em; }
+
+/* Home: photo on the left, contact lines on the right */
+.intro { display: flex; gap: 20px; align-items: flex-start; margin-bottom: 20px; }
+.intro img { border-radius: 4px; object-fit: cover; flex: none; }
+
+/* Publication list: title / authors / venue on separate lines */
+ul.pubs { list-style: none; padding-left: 0; }
+ul.pubs li { margin: 0 0 16px; }
+a.title { font-weight: bold; }
+
+/* Collapsible notes on the Japanese page */
+details { margin: 12px 0; }
+summary { cursor: pointer; }
+details > div {
+  margin-top: 8px;
+  padding: 2px 16px;
+  background: var(--box);
+  border-radius: 4px;
+}
+
+iframe.map { width: 100%; height: 560px; border: 0; }
+
+@media (max-width: 520px) {
+  body { font-size: 16px; }
+  main { padding-top: 20px; }
+  nav { font-size: 17px; padding-top: 6px; padding-bottom: 6px; }
+  nav b a { font-size: 20px; }
+  .intro { flex-direction: column; gap: 12px; }
+}
+
+/* Blog posts */
+.date { color: var(--muted); font-size: 0.9em; margin-top: -8px; }
+.post h2 { border-bottom: 1px solid var(--rule); padding-bottom: 4px; }
+.post h3 { font-size: 18px; color: var(--text); }
+.post h4, .post h5 { font-size: 16px; margin: 18px 0 4px; }
+.post img { display: block; max-width: 100%; height: auto; margin: 12px auto; background: #fff; }
+pre {
+  padding: 10px 14px;
+  background: var(--box);
+  border-radius: 4px;
+  overflow-x: auto;
+  line-height: 1.35;
+}
+pre code { font-size: 14px; }
+mjx-container { overflow-x: auto; overflow-y: hidden; max-width: 100%; }

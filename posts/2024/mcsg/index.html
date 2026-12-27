@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>弱文脈依存文法にまつわる理論言語学のはなし | Kohei Kajikawa</title>
+<link rel="icon" href="/images/favicon.ico">
+<link rel="stylesheet" href="../../../style.css">
+<script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+</head>
+
+<body>
+
+<nav>
+  <b><a href="../../../">Kohei Kajikawa</a></b> &bull;
+  <a href="../../../research.html">Research</a> &bull;
+  <a href="../../../cv.html">CV</a> &bull;
+  <a href="../../../news.html">News</a> &bull;
+  <a href="../../../misc.html">Misc</a> &bull;
+  <a href="../../../jp.html" lang="ja">日本語</a>
+</nav>
+
+<main class="post">
+
+<h1>弱文脈依存文法にまつわる理論言語学のはなし</h1>
+<p class="date">2024-03-22 &middot; <a href="../../../misc.html#blog">ブログ記事一覧</a></p>
+
+<p>自然言語の文法とその生成力に関する話。チョムスキー階層 (Chomsky Hierarchy) や弱文脈依存文法 (Mildly Context-Sensitive Grammars; MCSGs) について、など。</p>
+
+<p>自然言語の形態論・統語論を考えるとき、それらがどの程度「複雑」なのかを考えることは、言語理論を考えるのにも、文産出・理解について考えるのにも、言語獲得について考えるのにも、そして言語進化について考えるのにも極めて重要でしょう。</p>
+
+<p>そして、自然言語の文法の「複雑さ」（以降、適当に「文法」といってしまいます）について、形式言語の世界では「生成力」という概念での整理がなされており、言語学研究としてきちんと扱えると大変嬉しいものだと思います。</p>
+
+<p>というのも、生成力の議論は、何も「自然言語として可能な文字列」について議論したかったから盛んだったわけではなく、人間の瞬時の言語処理をも説明するために不可欠であると、<a href="https://www.amazon.co.jp/Generalized-Phrase-Structure-Grammar-Gerald/dp/0674344561">Gazdar et al. (1985)</a> など、指摘されてきていたはずで、必ずしも「数学者や計算機科学の人たちだけが扱えばいいもの」ではないからです。</p>
+
+<p>もちろん、形式文法における parsing complexity と人間の言語処理における parsing complexity が必ずしも一致していないため、両者がすぐさま接続するわけではないとは思いますが。</p>
+
+<h2>&lt;工事中&gt;</h2>
+
+<ul>
+  <li><a href="#そもそも生成力とは">そもそも、生成力とは？</a>
+    <ul>
+      <li><a href="#文脈自由文法-context-free-grammars">文脈自由文法</a>
+        <ul>
+          <li><a href="#反復補題">反復補題</a></li>
+          <li><a href="#他の文法形式との等価性">他の文法形式との等価性</a></li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+  <li><a href="#自然言語は文脈自由文法で扱えるのか">自然言語は文脈自由文法で扱えるのか？</a>
+    <ul>
+      <li><a href="#三単現の-s">三単現のs</a></li>
+      <li><a href="#Respectively読み">Respectively読み</a></li>
+      <li><a href="#extraction--scrambling">Extraction / Scrambling</a></li>
+      <li><a href="#cross-serial-dependencies">Cross-serial dependencies</a></li>
+      <li><a href="#多重文脈自由文法-multiple-context-free-grammars">多重文脈自由文法 (Multiple Context-Free Grammars)</a></li>
+    </ul>
+  </li>
+  <li><a href="#自然言語は弱文脈依存言語なのか">自然言語は弱文脈依存言語なのか？</a></li>
+  <li><a href="#弱文脈依存文法の心理的妥当性">弱文脈依存文法の心理的妥当性</a>
+    <ul>
+      <li><a href="#弱文脈依存文法による文処理モデリング">弱文脈依存文法による文処理モデリング</a></li>
+      <li><a href="#交差依存の処理">交差依存の処理</a></li>
+    </ul>
+  </li>
+  <li><a href="#なぜ自然言語はmcsgレベルなのかという問題は解けうるのか">なぜ自然言語はMCSGレベルなのか、という問題は解けうるのか？</a></li>
+</ul>
+
+<h2 id="そもそも生成力とは">そもそも、生成力とは？</h2>
+<p>「生成力（generative capacity）」とは、文法の「複雑さ」の概念です。
+ここでの複雑さは、その文法が作る（生成する）ことのできる文字列もしくは木構造をもとに測ることができます。
+例えば、2つの文法 \( G_1 \) と \( G_2 \) があり、 \( G_1 \) で作ることのできる文字列はすべて \( G_2 \) で作ることができるのならば、 \( G_1 \) より \( G_2 \) の方が複雑だと思えるでしょう。みたいな感じです。
+ここで、文字列に関する生成力を「弱生成力 (weak generative capacity)」と、木構造に関する生成力を「強生成力 (strong generative capacity)」と呼びます (<a href="https://www.jstor.org/stable/j.ctt17kk81z">Chomsky, 1965</a>; <a href="https://www.iwanami.co.jp/book/b280256.html">福井・辻子, 2017; 日本語訳</a>)。</p>
+
+<p><strong>弱生成力</strong>は、ある文法が作ることのできる文字列（単語の配列）の集合に関する概念です。
+弱生成力が等しいかつ語彙が等しい文法同士では、作ることのできる文字列の集合は完全に一致します。
+生成できる文字列の観点での複雑さのクラス分けとして、<a href="https://ja.wikipedia.org/wiki/%E3%83%81%E3%83%A7%E3%83%A0%E3%82%B9%E3%82%AD%E3%83%BC%E9%9A%8E%E5%B1%A4">チョムスキー階層 (Chomsky hierarcy)</a>（下図。図は<a href="https://royalsocietypublishing.org/doi/10.1098/rstb.2012.0077">Jager and Rogers (2012, p.1959)</a>より。）という概念が広く用いられています（<a href="https://ieeexplore.ieee.org/document/1056813">Chomsky (1956)</a>; <a href="https://www.sciencedirect.com/science/article/abs/pii/S0049237X08720238">Chomsky and Schutzenberger (1963)</a>）。</p>
+
+<p><img src="/images/blogfigure/chom_hierarchy.png" alt="png"></p>
+
+<p>自然言語の弱生成力に関して、詳しくは <a href="https://royalsocietypublishing.org/doi/10.1098/rstb.2012.0077">Jager and Rogers (2012)</a> や <a href="https://timhunter.humspace.ucla.edu/papers/blackwell-chomsky-hierarchy.pdf">Hunter (2020)</a> のレビューを参照ください。
+また、計算機科学での言語理論については、<a href="https://www.jstage.jst.go.jp/article/jssst/28/3/28_3_3_61/_pdf">関・鯵坂 (2011)</a> が丁寧な解説をしてくださっています。</p>
+
+<p><strong>強生成力</strong>は、ある文法が作ることのできる木構造の集合に関する概念であり、Chomsky自身は弱生成力ではなく強生成力を研究の対象とするべし、としました (Chomsky, 1965)。
+単に単語をどう配列するのか、ということではなく、その背後にある（音や意味と関わる）階層的な構造の研究が大事なはずでしょう、ということです。
+ただ、強生成力それ自体に明確な定義があるわけではなく、そのために理論中立的な議論が難しくなっている、というのが現状です。
+というか、「構造」を理論中立的にうまく定義できていないので、強生成力の議論は形式的にはあまり行われていません。
+一方で、「強生成力」ということばを使ってはいませんが、一応主流生成文法の人たちは現在に至るまで、強生成力に関する研究を志向しているように見えます。
+形式的ではないために反証可能性がない議論が多々潜んでいますが。</p>
+
+<p>もちろん、強生成力についての議論はまったくないわけではなく、最近では、CCGs (<u>C</u>ombinatory <u>C</u>ategorial <u>G</u>rammars) と TAGs (<u>T</u>ree <u>A</u>djoining <u>G</u>drammars) が弱生成力だけではなく、強生成力においても等価である、と主張されています (<a href="https://direct.mit.edu/tacl/article/doi/10.1162/tacl_a_00393/106789/Strong-Equivalence-of-TAG-and-CCG">Schiffer and Maletti, 2021</a>)。
+ここで、では CCGs と TAGs に優劣がないのか、となるとそうではなく、仮にこの2つがまったく同一の文字列・構造を生成するとしても、その過程 (derivation step) は異なるので、そこでどちらの方ががより妥当か、という話になります。</p>
+
+<h3 id="文脈自由文法-context-free-grammars">文脈自由文法 (Context-Free Grammars)</h3>
+<p>弱文脈依存文法の話に行く前に、比較的単純ながら使い勝手の良い文脈自由文法を見てみましょう。</p>
+
+<p>文脈自由文法とは、\( (\Gamma, \Sigma, S, R) \) の4つ組で定義されます。</p>
+<ol>
+  <li>\( \Gamma \): 非終端記号の集合</li>
+  <li>\( \Sigma \): 終端記号の集合で、\( \Gamma\cap \Sigma=\varnothing \)</li>
+  <li>\( \mathit{S}\in \Gamma \): 開始記号</li>
+  <li>\( R \): 規則（生成規則）の集合。各規則は、\( \alpha\rightarrow\beta \) の形をとる。
+    <ul>
+      <li>ここで、\( \alpha\in\Gamma \) は<strong>ちょうど1つ</strong>の非終端記号、\( \beta \) は \( (\Gamma\cup\Sigma)^* \) の任意の列（空列を含む）であり、\( \rightarrow \) は左側の要素から右側の要素への書き換えを意味します。</li>
+    </ul>
+  </li>
+</ol>
+
+<p>急に記号だらけでイメージがつきにくい、という方は、四則演算を思い出してみましょう。
+簡単に、\( 0, 1, \dots, 9 \) の整数による足し算は、以下のようにして書くことができます。</p>
+
+<ul>
+  <li>\( \Gamma = E \)</li>
+  <li>\( \Sigma = \lbrace +, 0, 1, \dots, 9\rbrace \)</li>
+  <li>\( E \)</li>
+  <li>\( R \):
+\begin{align}
+  E &amp;\rightarrow E + E \newline
+  E &amp;\rightarrow 0 \mid 1 \mid 2 \mid 3 \mid 4 \mid 5 \mid 6 \mid 7 \mid 8 \mid 9
+\end{align}</li>
+</ul>
+
+<p>この文法により、<code>1 + 1</code> も <code>2 + 3 + 4</code> も <code>8 + 9</code> も書くことができます。<code>+ 8 9</code> は非文法的な表現ですね。
+我々は知らず知らずのうちに文脈自由文法を使っているのです。</p>
+
+<p>「文脈自由」とは、書き換えが非終端記号1つのみに依存し、他の要素から影響を受ける（書き換えに文脈が存在する）というわけではない、という意味です。
+例えば、ある文脈自由文法で以下のような導出がされたとすると、\( B \) の書き換えが、\( A \) や \( C \) の状況によって決まる、なんてことはない、ということです。</p>
+
+<pre><code>    A
+   / \
+  B   C
+ / \ / \
+d  e f  g
+</code></pre>
+
+<p>もう1つの文脈自由言語の特徴として、これは「文脈自由」であることから当然なのですが、ネストした句・構造のみを作ることができます。
+どの句も、（親を除く）他の非終端記号の子供たちをその中に混ぜることはありません。
+そのため、文脈自由文法によって導出された文脈自由言語の構造は、かっこ <code>()</code> を使って書くことができます。
+<code>(3 - (1 + 2))</code> のようにです。</p>
+
+<h4 id="反復補題">反復補題</h4>
+<p>ある言語が文脈自由<strong>ではない</strong>ことは、文脈自由文法の反復補題 (Pumping Lemma) を使うことで示すことができます。
+「反復」とは、部分文字列の繰り返しのことを指し、反復補題は、あるクラスに属する形式言語ならば、その部分文字列の一部を繰り返しても引き続きそのクラスに属する、といったことを満たす条件を表します。
+とくに、文脈自由文法の反復補題は、自然言語の文法が文脈自由文法で書けるのか？という問題に直接関わる、というか、自然言語の文法が文脈自由文法では不十分であることを示すのに使うので、言語学者にとっても無関係ではないものです：</p>
+
+<p>任意の文脈自由言語 \( L \) について、十分に長い文字列 \( w \in L \) は、\( u,v,x,y,z \in \Sigma^* \) （\( \Sigma^* \) は終端記号列の集合を指す）を使って \( w=uvxyz \) と分解でき、このとき、\( |vy|\geq 1 \) と、ある整数 \( p \) について \( |vxy|\leq p \) であり、次を満たす：</p>
+<ul>
+  <li>任意の \( i\geq 0 \) に対して、\( uv^ixy^iz\in L \)</li>
+</ul>
+
+<p>例として、\( L = \lbrace a^nb^nc^n\mid n\geq 0\rbrace \) が文脈自由言語ではないことを、この反復補題を用いて示してみましょう。</p>
+
+<p>まず、言語 \( L = \lbrace a^n b^n c^n \mid n \geq 0\rbrace \) が文脈自由であると仮定してみましょう。
+文脈自由言語の反復補題によれば、ある正の整数 \( m \) について、文字列 \( w = a^m b^m c^m \) が、</p>
+
+\[w = uvxyz\]
+
+<p>に分割できるうえ、\( |vy| \geq 1 \) と \( |vxy| \leq m \)、さらに、任意の \( i \geq 0 \) に対して \( uv^i x y^i z \in L \) を満たします。</p>
+
+<p>すると、\( |vxy| \leq m \) より、区間 \( vxy \) としてありえるのはありえるのは、以下の5通りです：</p>
+<ul>
+  <li>すべて \( a \)</li>
+  <li>\( a \) と \( b \) にまたがる</li>
+  <li>すべて \( b \)</li>
+  <li>\( b \) と \( c \) にまたがる</li>
+  <li>すべて \( c \)</li>
+</ul>
+
+<p>どの状況でも、\( i \geq 2 \) のとき、\( uv^i x y^i z \) で、\( a,b,c \) の記号の数が等しくなりません。</p>
+
+<p>したがって、\( L \) が文脈自由言語であるという仮定は誤りであり、</p>
+
+\[L = \{a^n b^n c^n \mid n \geq 0\}\]
+
+<p>は<strong>文脈自由ではない</strong>言語であることがわかります。</p>
+
+<h4 id="他の文法形式との等価性">他の文法形式との等価性</h4>
+<h5 id="projective-dependency-tree">projective dependency tree</h5>
+<p>依存構造木において、依存関係同士が「交差」しないものを ‘‘projective’’ なtreeであるといいます。
+文脈自由文法で表現できる依存関係は、projectiveな依存関係にとどまることが知られています。</p>
+
+<h5 id="ab-grammar">AB grammar</h5>
+<p>範疇文法 (Categorial Grammar) において、関数適用しかない範疇文法は、文脈自由文法とその弱生成力が等価です。</p>
+
+<h2 id="自然言語は文脈自由文法で扱えるのか">自然言語は文脈自由文法で扱えるのか？</h2>
+<p>では、自然言語は、文脈自由文法で表現することはできるのでしょうか。</p>
+
+<h3 id="三単現の-s">三単現の <em>s</em></h3>
+<p>まず、文脈自由文法にとって弱点でありそう、と考えられるのは、文脈自由性により「構造依存性 (structure dependence)」を表現できないのではないか？ということです。
+構造依存性とは、自然言語の文法は階層的な統語構造に対して適用される、というもので、例えば <em>The walks</em> の <em>s</em> は、主節の主語と動詞をもとに適用されるもので（そして主節の主語・動詞は統語構造からわかるもので）、「一番文頭よりの動詞」のような線形順序に由来するわけではないことは、<em>The man [who played the guitar] walks</em> からわかります。</p>
+
+<p>で、文脈自由文法だと、文脈自由なので、こうした構造上の依存関係を取り扱うのが難しいように思えます。
+しかし、何とか解決策はあるもので、それは、例えば「三人称・単数・現在」のような情報を非終端記号に非終端記号に取り込んでしまえばよいのです。</p>
+
+<p>つまり、
+\begin{align}
+    \mathit{S_{3,s,pres}} &amp;\rightarrow \mathit{NP_{3,s,pres}}\ \mathit{VP_{3,s,pres}} \newline
+    \mathit{S_{3,p,pres}} &amp;\rightarrow \mathit{NP_{3,p,pres}}\ \mathit{VP_{3,p,pres}} \newline
+    \mathit{NP_{3,s,pres}} &amp;\rightarrow \text{The man} \newline
+    \mathit{NP_{3,p,pres}} &amp;\rightarrow \text{The men} \newline
+    \mathit{VP_{3,s,pres}} &amp;\rightarrow \text{walks} \newline
+    \mathit{VP_{3,p,pres}} &amp;\rightarrow \text{walk}
+\end{align}
+のようにして、三人称単数現在 \( _\mathit{3,s,pres} \) と三人称複数現在 \( _\mathit{3,p,pres} \) を分けてやれば良いのです。</p>
+
+<p>ただ、これは美しくない解決策です。
+というのも、確かに文法的に正しい文を生成することはできるのですが、このような戦略を取り続けると、文法が大きくなりすぎてしまう可能性があります。
+文法はまず「すべての文法的な文を正しく記述でき、非文法的な文は排除できるか」という記述的妥当性に関する側面と、さらには「その文法は合理的なサイズをしているのか」という説明的妥当性に関する側面の両方を満たす必要があります。
+その点で、文脈自由文法は少なくとも上記の例を見ると、説明的妥当性において疑わしいように思えます。</p>
+
+<p>とはいっても、説明的妥当性は、現状絶対的な評価は難しく、相対的な評価にとどまるので、記述的妥当性のみでは優劣がつかないような文法の候補が複数現れたときにはじめて検討する、というのが望ましいでしょう。
+そのため、もっと明確に記述的妥当性の観点のみで文脈自由文法の妥当性が判断できるような例があれば喜ばしいです。</p>
+
+<p>ここで、文脈自由文法がネストした構造を作る、ということを思い出してみると、自然言語に依存構造がネストではなく交差する現象があれば、その構造は文脈自由文法では取り扱えない、ということがわかります。
+では、依存構造が交差する状況は自然言語に存在するのでしょうか？</p>
+
+<h3 id="respectively読み">Respectively読み</h3>
+<p>依存関係が交差している現象として、<em>respectively</em> を使った文はどうでしょうか。</p>
+
+<p>英語だと、<em>John and Mary walked and ran, respectively</em> という文の意味は、<em>John walkd and Mary ran</em> と同じであり、それぞれ <em>John</em> と <em>walked</em>、<em>Mary</em> と <em>ran</em> の間に意味的な関係があります。
+<img src="/images/blogfigure/respectively.png" alt="png"></p>
+
+<p>日本語でも同様です。
+<em>太郎 と 次郎 が それぞれ 走り 散歩した</em> では、「それぞれ」をはさんで、主語と述語の間の意味的な関係が交差しています。</p>
+
+<p>この現象は、比較的身近なものだからか、古くから「自然言語が文脈自由文法では扱えきれない証拠」として有名で、今でもしばしば言及されます。
+初出は <a href="https://philpapers.org/rec/BARLAI-6">Bar-Hillel and Shamir (1960)</a> です。
+しかしながら、この例は文脈自由文法の非妥当性を主張するのには不十分です。
+これは、<a href="https://www.jstor.org/stable/25001071">Pullum and Gazdar (1982, pp.481–485)</a> により指摘されているのですが、彼らの主張は至極単純で、respectively読みは単に<strong>統語</strong>の問題ではなく<strong>意味</strong> やそれ以上の問題でしょう、というものです。</p>
+
+<p>これは、たとえば、
+<em>The woman and the men walks and run respectively.</em> は文法的でなく、<em>walk and run</em> としないといけない、ということや、
+<em>I met the two students. They are from Tokyo and Seoul respectively.</em> のように、主語述語の数は一致させる必要がない上、その <em>respectively</em> で対応する内容は文脈から推察される、
+ということが根拠になります。</p>
+
+<p>依存関係が交差していて、さらにそれは統語的なものである、ということを示さない限り、自然言語の文法が文脈自由では不十分、という主張の根拠にはなりません。</p>
+
+<h3 id="extraction--scrambling">Extraction / Scrambling</h3>
+<p>では、英語の extraposition や 日本語やドイツ語の scrambling（かき混ぜ）はどうでしょうか。</p>
+
+<p>Extraposition from NP とは、たとえば
+<em>The man walked who played the guitar</em>
+のような文で、<em>The man [who …]</em> の <em>who</em> 以下関係節がまるまる文末に行き、間に動詞句 <em>walked</em> が入っている構造です。
+ここにさらに <em>yesterday</em> なんてのを文頭に追加してあげると、<em>Yesterday the man walked who played the guitar</em> は交差依存を作ることができます。
+<img src="/images/blogfigure/extraposition.png" alt="extraposition"></p>
+
+<p>Scramblingは、日本語でよくある、
+<em>本を花子が買った。</em> のような、名詞句の語順が通常の <em>が–を</em> の語順と入れ替わった状態のものです。
+日本語は SOV 語順で、動詞の項はすべて NP1 NP2 NP3 V のように動詞に対して同じ方向の位置に並ぶので、NPの順番を並び替えても依存関係は交差しませんが、NPが節境界を超える長距離かき混ぜ (long-distance scrambling) を考えてみると、交差依存を観察することができます。</p>
+
+<p>例えば、目的語コントロール（のような）動詞と組み合わせて、<em>本を 太郎が 花子に 買うよう 頼んだ</em> とすると、この文は交差依存をもちます。
+<img src="/images/blogfigure/scrambling.png" alt="scrambling"></p>
+
+<p>日本語 Universal Dependencies <a href="https://www.jstage.jst.go.jp/article/jnlp/26/1/26_3/_article/-char/ja/">(浅原ら, 2019)</a> だと、「頼む」は「買う」に対して <code>ccomp</code> ラベルの関係をもちます。</p>
+
+<p>* コントロールかもしれない、みたいな変な例文を考えずに、素直に、<em>本を_i 太郎は [花子が t_i 買ったと] 思った</em> みたいな例文を考える、というので良かったかもですね。</p>
+
+<p>こうした交差依存は、さすがに統語的な依存関係であるといえるでしょう。
+ただ、こうした例では、依存関係が交差はするのですが、高々有限回であり、構文として文脈自由規則に書いておけば何とか対応はできます。
+単語を増やして交差数を増やしてみようと頑張っても、英語や日本語ではネストした埋め込みしかできないので、交差を無限に増やすことができません。
+<em>[花子が 太郎に [次郎に [三郎に 本を 買うよう 頼むよう] 頼むよう] 頼んだ]</em> のようにネストしてしまい、交差は増えません。</p>
+
+<p>そのため、これらの例もまた、自然言語の非文脈自由性を主張するのには十分ではありません。
+例えば extraposition だと、
+\begin{align}
+    \mathit{S} &amp;\rightarrow \mathit{S}/\mathit{RC}\ \ \mathit{RC} \newline
+    \mathit{S}/\mathit{RC} &amp;\rightarrow \mathit{NP}/\mathit{RC}\ \ \mathit{VP}
+\end{align}
+と、<a href="https://link.springer.com/chapter/10.1007/978-94-009-3401-6_8">Gazdar (1981)</a> や <a href="https://www.amazon.co.jp/Generalized-Phrase-Structure-Grammar-Gerald/dp/0674344561">Gazdar et al. (1985)</a> による Generalized Context-Free Grammar のように、統語的な関係をタグの表現の中に入れてしまえば文脈自由規則のみで扱うことができます。
+ここで、\( \mathit{X/Y} \) は「右側に\( \mathit{Y} \) があったら \( \mathit{X} \) になるもの」を表します。</p>
+
+<p><img src="/images/blogfigure/extra_tree.png" alt="gpsg"></p>
+
+<h3 id="cross-serial-dependencies">Cross-serial dependencies</h3>
+<p>ということで、依存関係が統語的に交差してかつ、その交差が連続して無限回繰り返すことのできるするような現象が自然言語にあるのか？ということが問題です。
+もったいぶりましたが、紆余曲折を経て、結局文脈自由文法では上手く扱えない「統語的な連続交差依存 (cross-serial dependencies)」が80年代にようやく「発見」されました。</p>
+
+<p>それは、Swiss-German（スイスドイツ語）の従属節中には現れる動詞と対応する項の依存関係です。
+<a href="https://link.springer.com/article/10.1007/BF00630917">Shieber (1985)</a> は、これにより自然言語には文脈自由文法では作れない表現が存在することを示しました。
+文は <a href="https://link.springer.com/article/10.1007/BF00630917">Shieber (1985)</a> より。</p>
+
+<p><img src="/images/blogfigure/sg.png" alt="png"></p>
+
+<p>動詞列 \( \mathit{V}_1 \cdots \mathit{V}_n \) が文末に連続し、それぞれの目的語列 \( \mathit{NP}_1 \cdots \mathit{NP}_n \) と依存関係を結びます。
+Swiss-German では、名詞句（目的語）に dative や accusative の格表示をするので、依存関係が意味的にだけではなく統語的にも交差している、ということがいえます。</p>
+
+<p>同じ意味の文を日本語で表そうとすると、依存関係は交差せず、入れ子構造になります。
+<img src="/images/blogfigure/sgj.png" alt="png"></p>
+
+<p>そして、Swiss-German の母語話者ではないので正確なところは分かりませんが、動詞部分で <em>let let let … let help help … help paint</em> と繰り返すと、この動詞の数だけ、対応する名詞を連続させることができます。
+つまり、\( a^nb^mc^nd^m \) のような部分文字列が作られます。
+これはまさに文脈自由文法では扱えない文字列です。</p>
+
+<p>同様の構文はオランダ語でもあり、Shieber 以前にも Huybregts (1976) や <a href="https://link.springer.com/chapter/10.1007/978-94-009-3401-6_11">Bresnan et al. (1982)</a> によって非文脈自由性は主張されていたのですが、オランダ語では、Swiss-German とは違い、対角・与格形態的な格表示がないため、必ずしも統語的な交差依存とは考えられず、項の意味的な選択制限を除けば、可能な文字列自体は文脈自由文法で扱える、と主張されていました (<a href="https://www.jstor.org/stable/25001071">Pullum and Gazdar, 1982, pp.485–490</a>)。</p>
+
+<p>なお、同時期に <a href="https://link.springer.com/article/10.1007/BF00630918">Culy (1985)</a> にて、西アフリカの Bambara を用いて、形態的にも文脈自由文法で表現できない事例が存在すると説明されています。
+さらには、Bambara の例は音調的な振る舞いに依存しており、形態論の問題なのか？、という議論があるようで、<a href="https://aclanthology.org/2024.tacl-1.36/">Sanuma and Aizawa (2024)</a> で、アイヌ語にて形態論レベルでのbeyond context-freenessが示されたようです。</p>
+
+<p>また、<a href="https://onlinelibrary.wiley.com/doi/abs/10.1207/s15516709cog2805_4">Stabler (2004)</a> では、英語においても連続交差依存はあると主張されています。
+画像は <a href="https://onlinelibrary.wiley.com/doi/abs/10.1207/s15516709cog2805_4">Stabler (2004; p.701)</a> より。</p>
+
+<p><img src="/images/blogfigure/stabler_2004.png" alt="png"></p>
+
+<p>cross-serial dependencies自体は確かに頻度は多くはないですが (e.g., <a href="https://www.sciencedirect.com/science/article/abs/pii/S0378437117310580?via%3Dihub">Ferrer i Cancho et al., 2018</a>)、存在しないわけではないので、自然言語の文法を文脈自由文法で済ますのは不十分であるといえます。</p>
+
+<h3 id="多重文脈自由文法-multiple-context-free-grammars">多重文脈自由文法 (Multiple Context-Free Grammars)</h3>
+<p>自然言語の統語現象を扱うのに文脈自由文法では不十分だとして、ではどうすれば良いのでしょうか。
+文脈自由文法を自然に拡張する方法として、多重文脈自由文法 (Multiple Context-Free Grammars; MCFGs; <a href="https://www.sciencedirect.com/science/article/pii/030439759190374B">Seki et al., 1991</a>) が提案されています。
+MCFGs は、文脈自由文法では単一の文字列としてしか扱えなかった非終端記号を、複数の文字列を束ねた<strong>タプル</strong>として扱います。</p>
+
+<p>説明のために、新たな記法を導入します。
+いま、文脈自由文法で、\( \mathit{NP} \) という非終端記号が最終的に <em>the man</em> という文字列に派生可能であるとき、\( \mathit{NP}(\textit{the man}) \) と書くとします。
+ある文字列 \( x, y \) について、\( xy \) を \( x, y \) の結合だとすると、文脈自由規則は</p>
+
+\[\mathit{NP}(xy)\rightarrow \mathit{D}(x) \ \mathit{N}(y)\]
+
+<p>とかけます。</p>
+
+<p>CFGs ではある非終端記号が同時に扱える文字列の数は1つですが、MCFGs ではこれを複数に拡張します：</p>
+
+\[A(x_1,x_2,\cdots,x_k)\rightarrow B(y_1,\cdots,y_n)\ C(z_1,\cdots,z_m)\]
+
+<p><em>The man walked who played the guitar</em> のような extraposition は、以下のようなルールで扱えます：
+\begin{align}
+  \mathit{S}(xzy)&amp;\rightarrow \mathit{NP}(x,y) \ \mathit{VP}(z) \newline
+  \mathit{NP}(x,y)&amp;\rightarrow \mathit{NP}(x) \ \mathit{RC}(y)
+\end{align}</p>
+
+<p>MCFGs は、一度に展開できる非終端記号の最大数を <em>rank</em> \( r \)、各非終端記号が同時に扱える文字列の数を <em>dimension</em> \( d \) と呼ぶとすると、
+長さ \( n \) 文を \( \mathcal{O}(n^{(r+1)d}) \) のオーダーで認識可能です。
+つまり、上記のような extraposition を簡潔に扱えるようなものだと、\( r = 2, d = 2\) となり \( \mathcal{O}(n^6) \) で、Chomsky標準系の CFGs だと \( r = 2, d = 1\) となり \( \mathcal{O}(n^3) \) です。</p>
+
+<p>MCFGs のちゃんとした定義や議論の解説については、<a href="https://www.jstage.jst.go.jp/article/jssst/28/3/28_3_3_61/_pdf">関・鯵坂 (2011)</a> や <a href="https://alexc17.github.io/static/pdfs/mcfgsforlinguists.pdf">Clark (2014)</a> を参照ください。</p>
+
+<h2 id="自然言語は弱文脈依存言語なのか">自然言語は弱文脈依存言語なのか？</h2>
+<p>これまでで、自然言語の統語現象を扱うのに文脈自由文法以上の生成力のクラスの文法が必要であることがわかりましたが、では、自然言語の文法はどのクラスに位置するのでしょう。</p>
+
+<p><a href="https://www.cambridge.org/core/books/abs/natural-language-parsing/tree-adjoining-grammars-how-much-contextsensitivity-is-required-to-provide-reasonable-structural-descriptions/81BFD6DAC6B0CB24A3042A06E964F2E1">Joshi (1985)</a> は、自然言語の文法は文脈自由以上、文脈依存以下の<strong>弱文脈依存 (mildly context sensitive)</strong> クラスに位置する、という仮説を提示しました。</p>
+
+<p>なお、自然言語の文法が弱文脈依存文法（Mildly Context-Sensitive Grammars; MCSGs）であるということは明確に示されているわけではありませんが、少なくとも以下の2つの事実から、「自然言語の文法は弱文脈依存文法である」という言説には一定の合意が得られています。
+そのため、しばしば弱文脈依存仮説（MCS Hypothesis）などとも呼ばれています。</p>
+
+<h3 id="1-文脈自由文法では表現できない構文が自然言語に存在する">1. 文脈自由文法では表現できない構文が自然言語に存在する。</h3>
+<p>これは、Swiss-German での cross-serial dependencies の議論により示されました。
+自然言語を扱うのに必要な文法の lower bound が文脈自由文法ではない、ということがわかっています。</p>
+
+<h3 id="2-数多くの独立に提案された文法理論が弱文脈依存文法である">2. 数多くの（独立に提案された）文法理論が、弱文脈依存文法である。</h3>
+<p><a href="https://www.sciencedirect.com/science/article/pii/S0022000075800195">Joshi et al. (1975)</a> による Tree Adjoining Grammar（TAG; 木接合文法）をはじめ、多くの文法理論が、特に80-90年代にかけて、計算・数理言語学の分野で提案されましたが、そのほとんどが最終的に文脈自由文法と文脈依存文法の間にいることが示されました。
+これは、多くの計算・数理言語学者の間である種の「合意」がとれた状況とも言えるでしょう。</p>
+
+<p>これについては、<a href="https://academic.oup.com/book/26119/chapter-abstract/194151165?redirectedFrom=fulltext">Stabler (2013)</a> にてわかりやすくレビューされていますので、少々長いですが引用して提示しておきます。</p>
+
+<!-- <details> -->
+<!-- <summary>Stabler (2013); p.4より</summary> -->
+<blockquote>
+  <p>In particular, a very significant computational consensus was identified by Joshi (1985) in his hypothesis that human languages are both strongly and weakly mildly context sensitive (MCS). While any empirical test of this hypothesis still depends on a network of theoretical assumptions, the claim is so fundamental that it can be connected to many diverse traditions in grammar. To say that language is ‘‘strongly and weakly’’ MCS is to say that MCS grammars can both define the sentences of human languages (weak adequacy) and also provide the structures of those languages (strong adequacy). Joshi’s original definition of MCS grammars was partly informal, so there are now various precise versions of his claim. One is that human languages are defined by tree adjoining grammars (TAGs) or closely related grammars, and another theoretically weaker (and hence empirically stronger) position is that human language are definable by the more expressive (set local) multi-component TAGs or closely related grammars. The most remarkable thing about this claim came out of the innocent-sounding phrase ‘‘or closely related grammars,’’ because it was discovered that a wide range of independently proposed grammar formalisms falls under that description. In particular, a series of papers beginning in the 1980’s and 1990’s established the following inclusion relations among the languages defined by various kinds of grammars, across traditions:
+CFG ⊂ CCG = TAG ⊂ MCTAG = ACG = MCFG = MG ⊂ CSG
+<!-- </details> --></p>
+</blockquote>
+
+<p>上記引用にて、</p>
+<ul>
+  <li>CFGはContext-Free Grammar（文脈自由文法）</li>
+  <li>CCGはCombinatory Categorial Grammar（組合せ範疇文法）(<a href="https://link.springer.com/article/10.1007/BF00360804">Ades and Steedman, 1982</a>; <a href="https://mitpress.mit.edu/9780262691932/surface-structure-and-interpretation/">Steedman, 1996</a>)</li>
+  <li>TAGはTree Adjoining Grammar（木接合文法）(<a href="https://www.sciencedirect.com/science/article/pii/S0022000075800195">Joshi et al., 1975</a>)</li>
+  <li>MCTAGはMulti-Component Tree Adjoining Grammar (<a href="https://benjamins.com/catalog/z.35.07jos">Joshi, 1987</a>)</li>
+  <li>ACGはAbstract Categorial Grammar (<a href="https://aclanthology.org/P01-1033/">de Groote, 2001</a>)</li>
+  <li>MCFGはMultiple Context Free Grammar（多重文脈自由文法）(<a href="https://www.sciencedirect.com/science/article/pii/030439759190374B">Seki et al., 1991</a>)
+    <ul>
+      <li>MCFGは Linear Context Free Rewriting System (LCFRS; <a href="https://dl.acm.org/doi/10.3115/981175.981190">Vijay-Shanker et al., 1987</a>) と同一。</li>
+    </ul>
+  </li>
+  <li>MGはMinimalist Grammar (<a href="https://link.springer.com/chapter/10.1007/BFb0052152">Stabler, 1997</a>; <a href="https://academic.oup.com/edited-volume/38634/chapter/335332383">Stabler, 2011</a>）</li>
+  <li>CSGはContext Sensitive Grammar（文脈依存文法）</li>
+</ul>
+
+<p>を指します。</p>
+
+<p>また、このほかにも、</p>
+<ul>
+  <li>Head Grammar (HG; <a href="https://cir.nii.ac.jp/crid/1571698599593629312">Pollard, 1984</a>)</li>
+  <li>Linear Indexed Grammar (LIG; <a href="https://link.springer.com/chapter/10.1007/978-94-009-1337-0_3">Gazdar, 1988</a>)</li>
+</ul>
+
+<p>も、弱文脈依存文法の仲間であることが示されています (<a href="https://link.springer.com/article/10.1007/BF01191624">Vijay-Shanker and Weir, 1994</a>)。</p>
+
+<p>ただ、ここで面白いのは、弱文脈依存文法は一枚岩ではなく、上記の <a href="https://academic.oup.com/book/26119/chapter-abstract/194151165?redirectedFrom=fulltext">Stabler (2013)</a> の引用の最後の関係式で表されているように、2つのクラスに分類できます。
+具体的に、CCG, TAG, LIG, HGと、MCTAG, ACG, MCFG, LCFRS, MGです（MGにも複数の亜種があります）。</p>
+
+<p>その後の議論については、たとえば <a href="https://aclanthology.org/2021.cl-1.2/">Stanojevic and Steedman (2020)</a> や <a href="https://benjamins.com/catalog/elt.00033.fra">Frank and Hunter (2021)</a> なども。
+どういった文字列や構造を生成できるのか、というところだけでなく、どういった順序でその構造を派生するのか、といったところが議論になっています。</p>
+
+<p>もちろん、各文法理論内でも、「どのような操作を仮定するか」で揺れはあるので、上記の関係が必ずしも成り立つとは限りません。たとえばCCGは、slash-typingを導入することで（＝組合せ規則の適用に制限をかけることで）、TAGよりも弱生成力が低くなることも示されています (<a href="https://direct.mit.edu/coli/article/41/2/215/1507/Lexicalization-and-Generative-Power-in-CCG">Kuhlmann et al., 2015</a>)。</p>
+
+<p>また、Head-driven Phrase Structure Grammar (HPSG; <a href="https://press.uchicago.edu/ucp/books/book/chicago/H/bo3618318.html">Pollard and Sag, 1994</a>) やType Logical Grammar (TLG; <a href="https://plato.stanford.edu/entries/typelogical-grammar/">適切な引用がわからないのでSEPへ</a>) のような、チューリング完全な文法理論もあります。</p>
+
+<h2 id="弱文脈依存文法の心理的妥当性">弱文脈依存文法の心理的妥当性</h2>
+<h3 id="弱文脈依存文法による文処理モデリング">弱文脈依存文法による文処理モデリング</h3>
+<p>上記のような議論ほど有名ではありませんが、最近では、計算心理言語学の分野においても、弱文脈依存文法の文脈自由文法に対する優位性は主張されています。
+たとえば、<a href="https://www.sciencedirect.com/science/article/abs/pii/S0093934X15300687">Brennan et al. (2016)</a> や <a href="https://academic.oup.com/book/34998/chapter-abstract/298696095?redirectedFrom=fulltext">Li and Hale (2019)</a> は MG と CFG を比較して、<a href="https://onlinelibrary.wiley.com/doi/10.1111/cogs.13312">Stanojevic et al. (2023)</a> は CCG と CFG を比較して、それぞれ MCSGs である MG, CCG の方が、CFG よりも適切に、人が物語を聞いている間の<a href="https://bsd.neuroinf.jp/wiki/%E6%A9%9F%E8%83%BD%E7%9A%84%E7%A3%81%E6%B0%97%E5%85%B1%E9%B3%B4%E7%94%BB%E5%83%8F%E6%B3%95#BOLD%E4%BF%A1%E5%8F%B7%E3%81%AE%E7%99%BA%E8%A6%8B">BOLD信号（Blood Oxygen Level Dependent signals; 脳活動を反映した信号）</a>を予測できることを示しました。</p>
+
+<p>もちろん、<a href="https://www.annualreviews.org/content/journals/10.1146/annurev-linguistics-051421-020803">Hale et al. (2022)</a> で指摘されているように、こうした結果は必ずしも MCSGs が <em>uniquely the right theory of human grammar</em> (<a href="https://www.annualreviews.org/content/journals/10.1146/annurev-linguistics-051421-020803">Hale et al., 2022; p.12</a>) であるということを意味しているわけではありませんが、MCSGs が、人間の文処理に関して、CFGs では説明できていないところを説明できているのは確かです。</p>
+
+<p>とはいっても、これらの研究だけで「やっぱり文処理において MCSGs クラスの文法を使っているのだ！」と信じるのは多分良くなくて、というのも、人間が文処理において必ずしも常に正確に parsing をしているとも限らない上、同時に複数の文法を使っている可能性もあります。
+たとえば、日本語の助動詞の連続だけなら正規文法で記述できるなど、部分部分では必ずしも複雑な文法は必要がない、とか、フレーズや構文は毎度 parse しているのではなく、記憶して使っている、みたいなこともあるでしょう。</p>
+
+<p>また、MCSGs と CFGs の比較などは、基本的には言語現象をもとに議論できるもので、文処理研究において MCSGs を意識することで面白くなるのは、「脳の部位によって異なる文法を異なるタイミングで使っているのか」といった脳内の処理の過程を細かくみる、という研究や、extraposition や scrambling, cross-serial dependencies といった現象の処理がどのようにして行われているのか、という現象を限定した研究においてでしょう。</p>
+
+<h3 id="交差依存の処理">交差依存の処理</h3>
+<ul>
+  <li><a href="https://www.tandfonline.com/doi/abs/10.1080/01690968608404677">Bach et al. (1986)</a></li>
+  <li><a href="https://www.sciencedirect.com/science/article/abs/pii/S0010027711002010">Levy et al. (2012)</a></li>
+  <li><a href="https://escholarship.org/uc/item/5w04m7v2">Yadav et al. (2025)</a></li>
+</ul>
+
+<h2 id="なぜ自然言語はmcsgレベルなのかという問題は解けうるのか">なぜ自然言語はMCSGレベルなのか、という問題は解けうるのか？</h2>
+<!-- 自然言語の文法はおそらくは MCSGs のレベルに位置するのだろう、ということが分かったとして、どうして CSGs や CFGs ではなく、MCSGs のレベルなのか、ということについては説明が可能なのでしょうか。
+
+memory limitationは重要。memory limitationを想定しないcompetenceレベルでの区分について、processingの観点から何か語ることはできるのか？
+
+
+cross-serialは必ずしも処理が難しいとは限らない [(Bach et al., 1986)](https://www.tandfonline.com/doi/abs/10.1080/01690968608404677) という事実、non-projectivityは処理のしやすさである程度説明できるかもしれないが、すべてではない、というモデリング研究の進展 [(Yadav et al., 2022)](https://aclanthology.org/2022.cl-2.5/) を見ると、もっと使用の観点から文法の複雑さについて考えないといけないよなぁとか、そもそもここでの「文法の複雑さ」はどれだけ意味のある見方なのかなぁなんて思うときはあります。
+
+というのも、生成力は「最悪のケース」に関する議論である一方、人間の逐次的な処理における「複雑さ」は人間の記憶や予測における平均的な認知負荷を捉えており、長距離依存などはある程度複雑な文法による解析が必要ですが、たとえば日本語の助動詞などは正規言語でも解析可能である、という事実を考えると、自然言語の文法に関する議論を必ずしも最悪のケースから考えないでもいいよな、もっと平均的な処理負荷の観点から再検討すべきだよな、とは直感的に考えています（といったことは、[『自然言語処理』の学会記事](https://www.jstage.jst.go.jp/article/jnlp/32/1/32_372/_article/-char/ja/) にもちょっと書きました）。
+そういう意味で、認知のベイジアンモデリング (Bayesian modeling of cognition) や、情報理論によるコミュニケーションのモデル化における合理性 (rationality) に魅力を感じています。
+ので、博士課程ではゆっくり時間をかけて考えながら取り組んでみたいな、とは（現時点では）考えています。 -->
+
+<!-- ## Treebank
+また、正規言語で自然言語を語るのはさすがに厳しそうに思われますが、文脈自由文法は実際に自然言語の記述に広く使われています。
+例えば、[Penn Treebank](https://catalog.ldc.upenn.edu/LDC99T42) ([Marcus et al., 1993](https://aclanthology.org/J93-2004/)) はまさに文脈自由文法によるアノテーションであり、多言語に拡張されているところを見る限り、（実用上）大きな問題は生じていないようです。
+同様に、[Universal Dependencies (UD)](https://universaldependencies.org/) ([Nirve et al., 2020](https://aclanthology.org/2020.lrec-1.497/)) においても、（依存関係が交差していない木をprojective、交差している木をnon-projectiveというのですが、）他言語においてもほとんどの木がprojectiveであると報告されています。つまり、UDコーパスのほとんどは文脈自由文法で記述できているということです。 -->
+
+</main>
+
+</body>
+</html>
